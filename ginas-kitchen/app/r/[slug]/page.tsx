@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RestaurantShowcase } from "@/components/RestaurantShowcase";
-import { getRestaurantBySlug, RESTAURANTS_BY_SLUG } from "@/data/restaurants";
+import { getRestaurantBySlugFromDb } from "@/lib/restaurants-db";
 
 interface RestaurantPageProps {
   params: Promise<{ slug: string }>;
@@ -12,7 +12,7 @@ export async function generateMetadata({
   params,
 }: RestaurantPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const restaurant = getRestaurantBySlug(slug);
+  const restaurant = await getRestaurantBySlugFromDb(slug);
 
   if (!restaurant) {
     return { title: "Restaurant Not Found" };
@@ -24,17 +24,13 @@ export async function generateMetadata({
   };
 }
 
-export function generateStaticParams() {
-  return Object.keys(RESTAURANTS_BY_SLUG).map((slug) => ({ slug }));
-}
-
 async function RestaurantContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const restaurant = getRestaurantBySlug(slug);
+  const restaurant = await getRestaurantBySlugFromDb(slug);
 
   if (!restaurant) {
     notFound();
