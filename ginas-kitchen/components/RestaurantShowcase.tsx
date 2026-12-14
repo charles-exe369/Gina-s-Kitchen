@@ -6,11 +6,12 @@ import { Dish, DishCard } from "./DishCard";
 interface RestaurantShowcaseProps {
   heroImage: string;
   dishes: Dish[];
-  whatsappNumber?: string; // digits only, e.g. "2348012345678"
+  whatsappNumber?: string; // digits only, e.g. "22991132401"
 }
 
 const CATEGORIES = ["All", "Rice & Mains", "Grills & Sides", "Drinks"] as const;
 type FilterCategory = (typeof CATEGORIES)[number];
+type FulfillmentMode = "pickup" | "delivery";
 
 export function RestaurantShowcase({
   heroImage,
@@ -19,6 +20,12 @@ export function RestaurantShowcase({
 }: RestaurantShowcaseProps) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>("All");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Checkout / fulfillment states
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>("pickup");
+  const [orderNote, setOrderNote] = useState("");
 
   const handleAdd = (dish: Dish) => {
     setQuantities((prev) => ({ ...prev, [dish.id]: (prev[dish.id] ?? 0) + 1 }));
@@ -40,10 +47,19 @@ export function RestaurantShowcase({
     });
   };
 
-  const visibleDishes =
-    selectedCategory === "All"
-      ? dishes
-      : dishes.filter((dish) => dish.category === selectedCategory);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const visibleDishes = dishes.filter((dish) => {
+    const matchesCategory =
+      selectedCategory === "All" || dish.category === selectedCategory;
+
+    const matchesSearch =
+      normalizedQuery === "" ||
+      dish.name.toLowerCase().includes(normalizedQuery) ||
+      dish.description.toLowerCase().includes(normalizedQuery);
+
+    return matchesCategory && matchesSearch;
+  });
 
   const selectedItems = dishes
     .filter((dish) => (quantities[dish.id] ?? 0) > 0)
@@ -67,19 +83,30 @@ export function RestaurantShowcase({
       ({ dish, qty, lineTotal }) =>
         `• ${qty}x ${dish.name} — ₦${lineTotal.toLocaleString()}`
     );
-    const message = [
+
+    const trimmedNote = orderNote.trim();
+    const messageLines = [
       "Hello Gina's Kitchen! I'd like to place an order:",
       "",
       ...lines,
       "",
       `Total: ₦${totalAmount.toLocaleString()}`,
-    ].join("\n");
+      `Order Type: ${fulfillmentMode === "delivery" ? "Delivery" : "Pickup"}`,
+    ];
 
-    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    if (trimmedNote) {
+      messageLines.push(
+        `${fulfillmentMode === "delivery" ? "Delivery Address / Note" : "Pickup Note"}: ${trimmedNote}`
+      );
+    }
+
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+      messageLines.join("\n")
+    )}`;
   })();
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] pb-28 text-[#1C1917]">
+    <div className="min-h-screen bg-[#FAF6F0] pb-32 text-[#1C1917]">
       {/* Appetizing Hero Section */}
       <section className="group relative overflow-hidden bg-[#1C1917] text-[#FAF6F0]">
         <img
@@ -133,69 +160,200 @@ export function RestaurantShowcase({
           </p>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="mb-8 flex flex-wrap gap-2">
-          {CATEGORIES.map((category) => {
-            const isActive = selectedCategory === category;
-            return (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setSelectedCategory(category)}
-                className={`cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition ${
-                  isActive
-                    ? "bg-[#1C1917] text-[#FAF6F0] shadow-sm"
-                    : "border border-stone-300 bg-white text-stone-700 hover:border-[#C84B31] hover:text-[#C84B31]"
-                }`}
-              >
-                {category}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleDishes.map((dish) => (
-            <DishCard
-              key={dish.id}
-              dish={dish}
-              quantity={quantities[dish.id] ?? 0}
-              onAdd={handleAdd}
-              onIncrement={handleIncrement}
-              onDecrement={handleDecrement}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Floating Order Summary Bar */}
-      {totalItems > 0 && (
-        <div className="fixed bottom-5 left-1/2 z-40 flex w-[min(92%,42rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-2xl bg-[#1C1917] px-5 py-3.5 text-[#FAF6F0] shadow-2xl">
-          <div>
-            <p className="text-xs text-stone-300">
-              {totalItems} {totalItems === 1 ? "item" : "items"} selected
-            </p>
-            <p className="text-base font-bold">
-              Total: ₦{totalAmount.toLocaleString()}
-            </p>
+        {/* Category Filter Pills + Controlled Search Input */}
+        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((category) => {
+              const isActive = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => setSelectedCategory(category)}
+                  className={`cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-[#1C1917] text-[#FAF6F0] shadow-sm"
+                      : "border border-stone-300 bg-white text-stone-700 hover:border-[#C84B31] hover:text-[#C84B31]"
+                  }`}
+                >
+                  {category}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="relative w-full md:w-72">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search jollof, fish, ginger..."
+              aria-label="Search menu dishes"
+              className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 pr-9 text-sm text-[#1C1917] placeholder:text-stone-400 focus:border-[#C84B31] focus:ring-2 focus:ring-[#C84B31]/20 focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md px-1.5 py-0.5 text-xs font-semibold text-stone-500 hover:bg-stone-100 hover:text-[#1C1917]"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
+
+        {visibleDishes.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleDishes.map((dish) => (
+              <DishCard
+                key={dish.id}
+                dish={dish}
+                quantity={quantities[dish.id] ?? 0}
+                onAdd={handleAdd}
+                onIncrement={handleIncrement}
+                onDecrement={handleDecrement}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-stone-300 bg-white/70 px-6 py-12 text-center">
+            <p className="text-base font-semibold text-[#1C1917]">
+              No dishes match &ldquo;{searchQuery}&rdquo; in {selectedCategory}.
+            </p>
+            <p className="mt-1 text-sm text-stone-600">
+              Try another keyword or reset your filters to see everything on
+              today&apos;s menu.
+            </p>
             <button
               type="button"
-              onClick={() => setQuantities({})}
-              className="cursor-pointer rounded-xl border border-white/15 px-3.5 py-2 text-xs font-medium text-stone-200 transition hover:bg-white/10"
+              onClick={() => {
+                setSearchQuery("");
+                setSelectedCategory("All");
+              }}
+              className="mt-4 cursor-pointer rounded-xl bg-[#1C1917] px-4 py-2 text-sm font-medium text-[#FAF6F0] transition hover:bg-[#C84B31]"
             >
-              Clear
+              Reset Filters
             </button>
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-xl bg-[#C84B31] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#b03f27]"
-            >
-              Order on WhatsApp
-            </a>
+          </div>
+        )}
+      </section>
+
+      {/* Floating Order Bar + Expandable Checkout Review */}
+      {totalItems > 0 && (
+        <div className="fixed bottom-5 left-1/2 z-40 w-[min(92%,42rem)] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#1C1917] p-4 text-[#FAF6F0] shadow-2xl">
+          {isCheckoutOpen && (
+            <div className="mb-4 border-b border-white/15 pb-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold tracking-wide text-[#FDE68A] uppercase">
+                  Order Details
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsCheckoutOpen(false)}
+                  className="cursor-pointer text-xs text-stone-300 hover:text-white"
+                >
+                  Hide ▾
+                </button>
+              </div>
+
+              {/* Itemized mini-receipt */}
+              <ul className="mb-4 space-y-1.5 text-xs text-stone-200">
+                {selectedItems.map(({ dish, qty, lineTotal }) => (
+                  <li key={dish.id} className="flex justify-between">
+                    <span>
+                      {qty}× {dish.name}
+                    </span>
+                    <span className="font-medium">
+                      ₦{lineTotal.toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Pickup vs Delivery toggle */}
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-white/10 p-1">
+                <button
+                  type="button"
+                  onClick={() => setFulfillmentMode("pickup")}
+                  className={`cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
+                    fulfillmentMode === "pickup"
+                      ? "bg-[#FAF6F0] text-[#1C1917]"
+                      : "text-stone-300 hover:text-white"
+                  }`}
+                >
+                  Pickup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFulfillmentMode("delivery")}
+                  className={`cursor-pointer rounded-lg py-1.5 text-xs font-semibold transition ${
+                    fulfillmentMode === "delivery"
+                      ? "bg-[#FAF6F0] text-[#1C1917]"
+                      : "text-stone-300 hover:text-white"
+                  }`}
+                >
+                  Delivery
+                </button>
+              </div>
+
+              {/* Optional address or kitchen note */}
+              <input
+                type="text"
+                value={orderNote}
+                onChange={(e) => setOrderNote(e.target.value)}
+                placeholder={
+                  fulfillmentMode === "delivery"
+                    ? "Enter delivery address & landmark (optional)..."
+                    : "Add pickup time or spice note (optional)..."
+                }
+                aria-label="Order address or note"
+                className="w-full rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs text-[#FAF6F0] placeholder:text-stone-400 focus:border-[#C84B31] focus:outline-none"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-stone-300">
+                {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
+                <span className="capitalize">{fulfillmentMode}</span>
+              </p>
+              <p className="text-base font-bold">
+                Total: ₦{totalAmount.toLocaleString()}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsCheckoutOpen((prev) => !prev)}
+                className="cursor-pointer rounded-xl border border-white/15 px-3 py-2 text-xs font-medium text-stone-200 transition hover:bg-white/10"
+              >
+                {isCheckoutOpen ? "Close" : "Add Note / Details"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setQuantities({});
+                  setIsCheckoutOpen(false);
+                }}
+                className="cursor-pointer rounded-xl border border-white/15 px-3 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/10"
+              >
+                Clear
+              </button>
+
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-[#C84B31] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#b03f27]"
+              >
+                Order on WhatsApp
+              </a>
+            </div>
           </div>
         </div>
       )}
