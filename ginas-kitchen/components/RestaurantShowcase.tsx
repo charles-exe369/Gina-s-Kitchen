@@ -3,20 +3,42 @@
 import { useState } from "react";
 import { Dish, DishCard } from "./DishCard";
 
+export interface KitchenInfo {
+  hours: string;
+  prepTimeNote: string;
+  location: string;
+  pickupNote: string;
+  contactLabel: string;
+  contactValue: string;
+}
+
 interface RestaurantShowcaseProps {
   heroImage: string;
   dishes: Dish[];
   whatsappNumber?: string; // digits only, e.g. "22991132401"
+  kitchenInfo?: KitchenInfo;
 }
 
 const CATEGORIES = ["All", "Rice & Mains", "Grills & Sides", "Drinks"] as const;
 type FilterCategory = (typeof CATEGORIES)[number];
 type FulfillmentMode = "pickup" | "delivery";
 
+const DEFAULT_KITCHEN_INFO: KitchenInfo = {
+  hours: "Mon – Sat: 10:30 AM – 9:00 PM • Sun: 12:00 PM – 8:00 PM",
+  prepTimeNote:
+    "Hot meals prepared in fresh batches so rice stays smoky and grills stay juicy.",
+  location: "Gina's Kitchen Spot, Cotonou Pickup Point",
+  pickupNote:
+    "Pickup ready in ~25 mins or local delivery arranged upon WhatsApp confirmation.",
+  contactLabel: "Direct Kitchen Line",
+  contactValue: "+229 91 13 24 01",
+};
+
 export function RestaurantShowcase({
   heroImage,
   dishes,
   whatsappNumber = "22991132401",
+  kitchenInfo = DEFAULT_KITCHEN_INFO,
 }: RestaurantShowcaseProps) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>("All");
@@ -107,7 +129,7 @@ export function RestaurantShowcase({
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] pb-32 text-[#1C1917]">
-      {/* Appetizing Hero Section */}
+      {/* 1. Appetizing Hero Section */}
       <section className="group relative overflow-hidden bg-[#1C1917] text-[#FAF6F0]">
         <img
           src={heroImage}
@@ -136,14 +158,17 @@ export function RestaurantShowcase({
             >
               Browse Today&apos;s Menu
             </a>
-            <span className="text-sm text-stone-300">
-              Direct WhatsApp ordering • No app download needed
-            </span>
+            <a
+              href="#kitchen-info"
+              className="rounded-xl border border-white/20 bg-white/10 px-5 py-3.5 text-sm font-medium text-[#FAF6F0] backdrop-blur-sm transition hover:bg-white/20"
+            >
+              Hours &amp; Location
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Interactive Menu Grid */}
+      {/* 2. Interactive Menu Grid */}
       <section id="menu" className="mx-auto max-w-6xl px-6 pt-16">
         <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
@@ -240,7 +265,72 @@ export function RestaurantShowcase({
         )}
       </section>
 
-      {/* Floating Order Bar + Expandable Checkout Review */}
+      {/* 3. Kitchen Info, Hours & Contact Section */}
+      <section
+        id="kitchen-info"
+        aria-labelledby="kitchen-info-heading"
+        className="mx-auto max-w-6xl px-6 pt-20"
+      >
+        <div className="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-sm sm:p-10">
+          <div className="mb-8 max-w-2xl">
+            <p className="text-xs font-semibold tracking-widest text-[#C84B31] uppercase">
+              Kitchen &amp; Service Details
+            </p>
+            <h2
+              id="kitchen-info-heading"
+              className="mt-1 text-2xl font-bold tracking-tight text-[#1C1917] sm:text-3xl"
+            >
+              Freshly prepared, easy to reach.
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">
+              Every plate is cooked to order or in fresh daily batches. Confirm
+              availability or ask about custom portions directly via WhatsApp.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="rounded-2xl border border-stone-200/70 bg-[#FAF6F0] p-5">
+              <p className="text-xs font-semibold tracking-wider text-[#C84B31] uppercase">
+                Opening Hours
+              </p>
+              <p className="mt-2 text-base font-bold text-[#1C1917]">
+                {kitchenInfo.hours}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                {kitchenInfo.prepTimeNote}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-stone-200/70 bg-[#FAF6F0] p-5">
+              <p className="text-xs font-semibold tracking-wider text-[#C84B31] uppercase">
+                Location &amp; Pickup
+              </p>
+              <p className="mt-2 text-base font-bold text-[#1C1917]">
+                {kitchenInfo.location}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                {kitchenInfo.pickupNote}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-stone-200/70 bg-[#FAF6F0] p-5">
+              <p className="text-xs font-semibold tracking-wider text-[#C84B31] uppercase">
+                {kitchenInfo.contactLabel}
+              </p>
+              <p className="mt-2 text-base font-bold text-[#1C1917]">
+                {kitchenInfo.contactValue}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-stone-600">
+                Tap <strong className="text-[#1C1917]">Order on WhatsApp</strong>{" "}
+                on any selected order to send your itemized list straight to the
+                kitchen.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Floating Order Bar + Expandable Checkout Review */}
       {totalItems > 0 && (
         <div className="fixed bottom-5 left-1/2 z-40 w-[min(92%,42rem)] -translate-x-1/2 rounded-2xl border border-white/10 bg-[#1C1917] p-4 text-[#FAF6F0] shadow-2xl">
           {isCheckoutOpen && (
@@ -258,7 +348,6 @@ export function RestaurantShowcase({
                 </button>
               </div>
 
-              {/* Itemized mini-receipt */}
               <ul className="mb-4 space-y-1.5 text-xs text-stone-200">
                 {selectedItems.map(({ dish, qty, lineTotal }) => (
                   <li key={dish.id} className="flex justify-between">
@@ -272,7 +361,6 @@ export function RestaurantShowcase({
                 ))}
               </ul>
 
-              {/* Pickup vs Delivery toggle */}
               <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-white/10 p-1">
                 <button
                   type="button"
@@ -298,7 +386,6 @@ export function RestaurantShowcase({
                 </button>
               </div>
 
-              {/* Optional address or kitchen note */}
               <input
                 type="text"
                 value={orderNote}
