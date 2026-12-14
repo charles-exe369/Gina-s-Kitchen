@@ -3,7 +3,7 @@ export interface Dish {
   name: string;
   description: string;
   price: number;
-  category: string; // Open string so any restaurant can define its own menu tabs
+  category: string;
   tag?: string;
   imageUrl: string;
 }
@@ -17,10 +17,18 @@ export interface KitchenInfo {
   contactValue: string;
 }
 
+export interface RestaurantTheme {
+  accent: string;
+  accentHover?: string;
+  background?: string;
+  ink?: string;
+}
+
 export interface RestaurantConfig {
   name: string;
   currency: string;
-  whatsappNumber: string; // digits only, e.g., "22991132401"
+  whatsappNumber: string;
+  theme?: RestaurantTheme;
   hero: {
     badgeText: string;
     headline: string;
