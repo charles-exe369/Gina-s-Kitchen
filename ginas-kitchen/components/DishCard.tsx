@@ -1,19 +1,10 @@
 "use client";
 
-export type DishCategory = "Rice & Mains" | "Grills & Sides" | "Drinks";
-
-export interface Dish {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  category: DishCategory;
-  tag?: string;
-  imageUrl: string;
-}
+import { Dish } from "@/types/restaurant";
 
 interface DishCardProps {
   dish: Dish;
+  currency: string;
   quantity: number;
   onAdd: (dish: Dish) => void;
   onIncrement: (id: string) => void;
@@ -22,6 +13,7 @@ interface DishCardProps {
 
 export function DishCard({
   dish,
+  currency,
   quantity,
   onAdd,
   onIncrement,
@@ -54,7 +46,8 @@ export function DishCard({
               </h3>
             </div>
             <span className="shrink-0 font-semibold text-[#C84B31]">
-              ₦{dish.price.toLocaleString()}
+              {currency}
+              {dish.price.toLocaleString()}
             </span>
           </div>
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-stone-600">

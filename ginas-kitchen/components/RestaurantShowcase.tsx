@@ -1,53 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { Dish, DishCard } from "./DishCard";
-
-export interface KitchenInfo {
-  hours: string;
-  prepTimeNote: string;
-  location: string;
-  pickupNote: string;
-  contactLabel: string;
-  contactValue: string;
-}
+import { Dish, RestaurantConfig } from "@/types/restaurant";
+import { DishCard } from "./DishCard";
 
 interface RestaurantShowcaseProps {
-  heroImage: string;
-  dishes: Dish[];
-  whatsappNumber?: string; // digits only, e.g. "22991132401"
-  kitchenInfo?: KitchenInfo;
+  config: RestaurantConfig;
 }
 
-const CATEGORIES = ["All", "Rice & Mains", "Grills & Sides", "Drinks"] as const;
-type FilterCategory = (typeof CATEGORIES)[number];
 type FulfillmentMode = "pickup" | "delivery";
 
-const DEFAULT_KITCHEN_INFO: KitchenInfo = {
-  hours: "Mon – Sat: 10:30 AM – 9:00 PM • Sun: 12:00 PM – 8:00 PM",
-  prepTimeNote:
-    "Hot meals prepared in fresh batches so rice stays smoky and grills stay juicy.",
-  location: "Gina's Kitchen Spot, Cotonou Pickup Point",
-  pickupNote:
-    "Pickup ready in ~25 mins or local delivery arranged upon WhatsApp confirmation.",
-  contactLabel: "Direct Kitchen Line",
-  contactValue: "+229 91 13 24 01",
-};
+export function RestaurantShowcase({ config }: RestaurantShowcaseProps) {
+  const { name, currency, whatsappNumber, hero, menuHeading, kitchenInfo, dishes } =
+    config;
 
-export function RestaurantShowcase({
-  heroImage,
-  dishes,
-  whatsappNumber = "22991132401",
-  kitchenInfo = DEFAULT_KITCHEN_INFO,
-}: RestaurantShowcaseProps) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [selectedCategory, setSelectedCategory] = useState<FilterCategory>("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Checkout / fulfillment states
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>("pickup");
   const [orderNote, setOrderNote] = useState("");
+
+  // Automatically generate unique category pills from whatever dishes exist
+  const categories = ["All", ...Array.from(new Set(dishes.map((d) => d.category)))];
 
   const handleAdd = (dish: Dish) => {
     setQuantities((prev) => ({ ...prev, [dish.id]: (prev[dish.id] ?? 0) + 1 }));
@@ -103,16 +80,16 @@ export function RestaurantShowcase({
   const whatsappUrl = (() => {
     const lines = selectedItems.map(
       ({ dish, qty, lineTotal }) =>
-        `• ${qty}x ${dish.name} — ₦${lineTotal.toLocaleString()}`
+        `• ${qty}x ${dish.name} — ${currency}${lineTotal.toLocaleString()}`
     );
 
     const trimmedNote = orderNote.trim();
     const messageLines = [
-      "Hello Gina's Kitchen! I'd like to place an order:",
+      `Hello ${name}! I'd like to place an order:`,
       "",
       ...lines,
       "",
-      `Total: ₦${totalAmount.toLocaleString()}`,
+      `Total: ${currency}${totalAmount.toLocaleString()}`,
       `Order Type: ${fulfillmentMode === "delivery" ? "Delivery" : "Pickup"}`,
     ];
 
@@ -129,26 +106,25 @@ export function RestaurantShowcase({
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] pb-32 text-[#1C1917]">
-      {/* 1. Appetizing Hero Section */}
+      {/* 1. Dynamic Hero Section */}
       <section className="group relative overflow-hidden bg-[#1C1917] text-[#FAF6F0]">
         <img
-          src={heroImage}
-          alt="Freshly plated Jollof rice with glazed grilled chicken"
+          src={hero.imageUrl}
+          alt={hero.imageAlt}
           className="absolute inset-0 h-full w-full object-cover opacity-45 transition-transform duration-700 ease-out group-hover:scale-105"
         />
         <div className="relative mx-auto flex max-w-6xl flex-col justify-end px-6 py-24 sm:py-32">
           <span className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-medium tracking-wide text-[#FAF6F0] backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            Fresh Today • Ready in ~25 mins
+            {hero.badgeText}
           </span>
 
           <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl">
-            Hot, smoky plates from Gina&apos;s Kitchen.
+            {hero.headline}
           </h1>
 
           <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-200 sm:text-lg">
-            Cooked fresh in small batches with rich pepper sauces, tender
-            grills, and homestyle warmth that hits the spot on first bite.
+            {hero.subheadline}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -173,10 +149,10 @@ export function RestaurantShowcase({
         <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold tracking-widest text-[#C84B31] uppercase">
-              Made Fresh Daily
+              {menuHeading.eyebrow}
             </p>
             <h2 className="mt-1 text-3xl font-bold tracking-tight">
-              Today&apos;s Cravings
+              {menuHeading.title}
             </h2>
           </div>
           <p className="text-sm text-stone-600">
@@ -185,10 +161,10 @@ export function RestaurantShowcase({
           </p>
         </div>
 
-        {/* Category Filter Pills + Controlled Search Input */}
+        {/* Dynamic Category Filter Pills + Controlled Search Input */}
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const isActive = selectedCategory === category;
               return (
                 <button
@@ -212,7 +188,7 @@ export function RestaurantShowcase({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search jollof, fish, ginger..."
+              placeholder="Search dishes or ingredients..."
               aria-label="Search menu dishes"
               className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 pr-9 text-sm text-[#1C1917] placeholder:text-stone-400 focus:border-[#C84B31] focus:ring-2 focus:ring-[#C84B31]/20 focus:outline-none"
             />
@@ -235,6 +211,7 @@ export function RestaurantShowcase({
               <DishCard
                 key={dish.id}
                 dish={dish}
+                currency={currency}
                 quantity={quantities[dish.id] ?? 0}
                 onAdd={handleAdd}
                 onIncrement={handleIncrement}
@@ -248,8 +225,8 @@ export function RestaurantShowcase({
               No dishes match &ldquo;{searchQuery}&rdquo; in {selectedCategory}.
             </p>
             <p className="mt-1 text-sm text-stone-600">
-              Try another keyword or reset your filters to see everything on
-              today&apos;s menu.
+              Try another keyword or reset your filters to see everything on the
+              menu.
             </p>
             <button
               type="button"
@@ -322,8 +299,8 @@ export function RestaurantShowcase({
               </p>
               <p className="mt-2 text-sm leading-relaxed text-stone-600">
                 Tap <strong className="text-[#1C1917]">Order on WhatsApp</strong>{" "}
-                on any selected order to send your itemized list straight to the
-                kitchen.
+                on any selected order to send your itemized list straight to{" "}
+                {name}.
               </p>
             </div>
           </div>
@@ -355,7 +332,8 @@ export function RestaurantShowcase({
                       {qty}× {dish.name}
                     </span>
                     <span className="font-medium">
-                      ₦{lineTotal.toLocaleString()}
+                      {currency}
+                      {lineTotal.toLocaleString()}
                     </span>
                   </li>
                 ))}
@@ -408,7 +386,8 @@ export function RestaurantShowcase({
                 <span className="capitalize">{fulfillmentMode}</span>
               </p>
               <p className="text-base font-bold">
-                Total: ₦{totalAmount.toLocaleString()}
+                Total: {currency}
+                {totalAmount.toLocaleString()}
               </p>
             </div>
 
